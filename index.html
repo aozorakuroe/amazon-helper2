@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>Amazon出品補助</title>
+<style>
+  body {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    font-family:Arial, sans-serif;
+    margin:20px;
+  }
+  input, button {
+    margin:10px;
+    padding:8px 16px;
+  }
+  select {
+    margin:10px;
+    padding:5px;
+  }
+  pre {
+    background:#f0f0f0;
+    padding:10px;
+    width:80%;
+    overflow-x:auto;
+    text-align:left;
+  }
+</style>
+</head>
+<body>
+<h2>Amazon出品補助ページ</h2>
+
+<input type="file" id="csvFile" accept=".csv">
+<select id="itemSelect" style="display:none;"></select>
+<button id="fillBtn" style="display:none;">自動入力</button>
+<pre id="log"></pre>
+
+<script>
+let csvData = [];
+
+document.getElementById('csvFile').addEventListener('change', function(e){
+  const file = e.target.files[0];
+  if(!file){ alert("CSVを選択してください"); return; }
+
+  const reader = new FileReader();
+  reader.onload = function(evt){
+    const lines = evt.target.result.split("\n").filter(line => line.trim() !== "");
+    const headers = lines[0].split(",");
+    csvData = lines.slice(1).map(line => {
+      const cols = line.split(",");
+      let obj = {};
+      headers.forEach((h,i)=>obj[h]=cols[i]);
+      return obj;
+    });
+
+    // 商品選択リスト作成
+    const select = document.getElementById('itemSelect');
+    select.innerHTML = "";
+    csvData.forEach((item,i)=>{
+      select.innerHTML += `<option value="${i}">${item["JANコード"]}</option>`;
+    });
+    select.style.display = "inline";
+    document.getElementById('fillBtn').style.display = "inline";
+    document.getElementById('log').textContent = "CSV読み込み完了。自動入力する商品を選択してください。";
+  };
+  reader.readAsText(file, "UTF-8");
+});
+
+document.getElementById('fillBtn').addEventListener('click', function(){
+  const index = document.getElementById('itemSelect').value;
+  const item = csvData[index];
+  if(!item){ alert("商品を選択してください"); return; }
+
+  // ここからAmazonのフォームに値を入れる
+  // 注意：実際にAmazonのDOMに合わせてidやnameを変更する必要があります
+  try {
+    document.querySelector('input[name="product-id"]').value = item["JANコード"];
+    document.querySelector('input[name="price"]').value = item["価格"];
+    document.querySelector('select[name="condition"]').value = item["コンディション"];
+    document.querySelector('select[name="shipping-method"]').value = item["発送方法"];
+    document.getElementById('log').textContent = "自動入力完了。最後に出品ボタンを押してください。";
+  } catch(e){
+    document.getElementById('log').textContent = "自動入力に失敗しました。Amazonのフォーム構造を確認してください。";
+  }
+});
+</script>
+</body>
+</html>
